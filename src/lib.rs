@@ -368,10 +368,8 @@ impl core::fmt::Debug for PhysicalMemoryAddress {
 /// `kani::Arbitrary` for the three kinds, so a harness in another crate can write
 /// `kani::any::<PhysicalMemoryAddress>()`: any `u64`, wrapped.
 ///
-/// Left out of the clippy pass as well as every ordinary build: the lint gate compiles
-/// `--cfg kani` against a stand-in for Kani's API that has no `Arbitrary` trait yet. `cargo kani`
-/// compiles this module, and no harness here depends on it.
-#[cfg(all(kani, not(clippy)))]
+/// Compiled only under `cfg(kani)`; no harness here depends on it.
+#[cfg(kani)]
 mod arbitrary {
     use super::{PhysicalMemoryAddress, VirtualCpuAddress, VirtualDeviceAddress};
 
