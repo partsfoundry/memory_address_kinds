@@ -1,0 +1,27 @@
+Falsifies `memory_address_kinds::alignment_methods_are_exact_for_powers_of_two`.
+
+The defect: `checked_next_multiple_of` always moves up to the next boundary, adding
+`alignment - value % alignment`, and forgets that an address already on a boundary
+is its own next multiple. Tests that round unaligned addresses up still pass. An
+aligned address moves a whole alignment: rounding 0x1000 up to a multiple of 0x1000
+answers 0x2000.
+
+Expected to fail: `assert!((result as u128) < value as u128 + alignment as u128)` in
+the `Some` arm of `checked_next_multiple_of`, for any address already on a boundary
+whose next boundary fits.
+
+diff --git a/src/lib.rs b/src/lib.rs
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -116,7 +116,10 @@
+     /// The smallest multiple of `alignment` at or above `value`, or [`None`] when `alignment` is
+     /// zero or that multiple is past `u64::MAX`.
+     pub(crate) const fn checked_next_multiple_of(value: u64, alignment: u64) -> Option<u64> {
+-        value.checked_next_multiple_of(alignment)
++        if alignment == 0 {
++            return None;
++        }
++        value.checked_add(alignment - value % alignment)
+     }
+ 
+     /// The largest multiple of `alignment` at or below `value`, or [`None`] when `alignment` is

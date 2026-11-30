@@ -1,0 +1,23 @@
+Falsifies `memory_address_kinds::checked_add_is_the_exact_sum`.
+
+The defect: `checked_add` wraps instead of refusing. It answers
+`Some(value.wrapping_add(bytes))`, which matches the exact sum whenever the sum fits,
+so every test that stays below `u64::MAX` still passes. Past the end of the address
+space it answers a small address near zero instead of `None`, and a caller that
+checks a region's end against a limit sees a region that ends before it starts.
+
+Expected to fail: `assert!(result as u128 == sum)`, for any address and byte count
+whose sum passes `u64::MAX`.
+
+diff --git a/src/lib.rs b/src/lib.rs
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -95,7 +95,7 @@
+ mod arithmetic {
+     /// `value + bytes`, or [`None`] past `u64::MAX`.
+     pub(crate) const fn checked_add(value: u64, bytes: u64) -> Option<u64> {
+-        value.checked_add(bytes)
++        Some(value.wrapping_add(bytes))
+     }
+ 
+     /// `value - bytes`, or [`None`] below zero.

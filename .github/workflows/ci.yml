@@ -1,0 +1,26 @@
+name: check
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+  # The push on main is what the release gate reads. A pull request's runs are recorded at the
+  # pull request's head SHA, never at the merge commit a release dispatches at, so without this
+  # trigger no release can pass the gate.
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    permissions:
+      contents: read
+      security-events: write
+    uses: partsfoundry/crate-workflows/.github/workflows/check.yml@0a4d991e31fc77be19b8c5ecb769d4dc6b58e2db
+    with:
+      # Bare-metal targets the crate builds for, space-separated; empty for a host-only crate.
+      targets: aarch64-unknown-none-softfloat riscv64imac-unknown-none-elf x86_64-unknown-none
+      # The crate is held from crates.io until the maintainers decide its first release, so the
+      # manifest carries publish = false on purpose.
+      allow-unpublished: true
+      # Features that cannot be combined, space-separated, left out of the all-features clippy pass.
+      # Empty lints with every feature, the strict default; list a feature only with the reason beside it.
+      exclude-features: ''

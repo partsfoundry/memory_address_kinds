@@ -1,0 +1,24 @@
+Falsifies `memory_address_kinds::alignment_methods_are_exact_near_zero`.
+
+The defect: `checked_previous_multiple_of` clears the low bits with a mask,
+`value & !(alignment - 1)`, the shortcut that holds only for a power of two. Every
+page size is a power of two, so tests written with them still pass, and so does the
+power-of-two proof. For an alignment such as 3 it answers a value that is no
+multiple of it: rounding 7 down to a multiple of 3 answers 5.
+
+Expected to fail: `assert!(is_exact_multiple(result, alignment))` in the `Some` arm
+of `checked_previous_multiple_of`, for an alignment that is not a power of two and
+an address on which the mask and the division disagree.
+
+diff --git a/src/lib.rs b/src/lib.rs
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -125,7 +125,7 @@
+         if alignment == 0 {
+             None
+         } else {
+-            Some(value - value % alignment)
++            Some(value & !(alignment - 1))
+         }
+     }
+ }

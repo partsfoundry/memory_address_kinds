@@ -1,0 +1,31 @@
+Falsifies `memory_address_kinds::alignment_methods_are_exact_near_the_top`.
+
+The defect: `checked_next_multiple_of` rounds up the textbook way, adding
+`alignment - 1` first and then rounding down, and answers `None` when that addition
+overflows. Every answer it gives is right, and it refuses only near the top of the
+address space, where few tests reach. There it refuses addresses that already have a
+multiple at or above them: `u64::MAX` is a multiple of 3, yet rounding it up to a
+multiple of 3 answers `None`.
+
+Expected to fail: the `None` arm's assertion, `alignment == 0 || (u64::MAX /
+alignment) * alignment < value`, for an address within one alignment of `u64::MAX`
+whose next multiple still fits.
+
+diff --git a/src/lib.rs b/src/lib.rs
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -116,7 +116,13 @@
+     /// The smallest multiple of `alignment` at or above `value`, or [`None`] when `alignment` is
+     /// zero or that multiple is past `u64::MAX`.
+     pub(crate) const fn checked_next_multiple_of(value: u64, alignment: u64) -> Option<u64> {
+-        value.checked_next_multiple_of(alignment)
++        if alignment == 0 {
++            return None;
++        }
++        match value.checked_add(alignment - 1) {
++            Some(raised) => Some(raised - raised % alignment),
++            None => None,
++        }
+     }
+ 
+     /// The largest multiple of `alignment` at or below `value`, or [`None`] when `alignment` is

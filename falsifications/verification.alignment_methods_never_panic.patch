@@ -1,0 +1,26 @@
+Falsifies `memory_address_kinds::alignment_methods_never_panic`.
+
+The defect: `is_multiple_of` drops its guard for an alignment of zero and takes the
+remainder straight away, `value % alignment == 0`. Every alignment a test thinks to
+pass is a page or block size, so tests still pass. An alignment of zero, which
+`u64::is_multiple_of` answers without panicking, now divides by zero and panics.
+
+Expected to fail: Kani's division-by-zero check on `value % alignment` in
+`arithmetic::is_multiple_of`, for an alignment of zero.
+
+diff --git a/src/lib.rs b/src/lib.rs
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -106,11 +106,7 @@
+     /// Whether `value` is a multiple of `alignment`. Zero is the only multiple of zero, as in
+     /// `u64::is_multiple_of`.
+     pub(crate) const fn is_multiple_of(value: u64, alignment: u64) -> bool {
+-        if alignment == 0 {
+-            value == 0
+-        } else {
+-            value % alignment == 0
+-        }
++        value % alignment == 0
+     }
+ 
+     /// The smallest multiple of `alignment` at or above `value`, or [`None`] when `alignment` is

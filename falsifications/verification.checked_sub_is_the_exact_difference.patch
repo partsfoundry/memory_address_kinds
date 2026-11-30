@@ -1,0 +1,23 @@
+Falsifies `memory_address_kinds::checked_sub_is_the_exact_difference`.
+
+The defect: `checked_sub` saturates instead of refusing. It answers
+`Some(value.saturating_sub(bytes))`, which matches the exact difference whenever the
+byte count is at most the address, so every test that stays above zero still passes.
+Below zero it answers address zero instead of `None`, a real address on many
+machines, and a walk down from a region's start lands on it.
+
+Expected to fail: `assert!(result as u128 + bytes as u128 == value as u128)`, for any
+byte count above the address.
+
+diff --git a/src/lib.rs b/src/lib.rs
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -100,7 +100,7 @@
+ 
+     /// `value - bytes`, or [`None`] below zero.
+     pub(crate) const fn checked_sub(value: u64, bytes: u64) -> Option<u64> {
+-        value.checked_sub(bytes)
++        Some(value.saturating_sub(bytes))
+     }
+ 
+     /// Whether `value` is a multiple of `alignment`. Zero is the only multiple of zero, as in
