@@ -241,6 +241,10 @@ with a physical one, and nothing marks where an IOMMU translates. This crate add
 `VirtualDeviceAddress`, keeps a `u64` on every target, leaves the canonical check to paging code, and
 has no conversion that compiles without a call a reader can see.
 
+Each claim above describes the version it names. [`docs/compared-crates.toml`](docs/compared-crates.toml)
+records the date of each reading; a weekly check opens an issue when one of these crates releases a
+newer version.
+
 ## Minimum Rust version
 
 1.85. To check it, install that toolchain and its bare-metal target, then test and build with it:
