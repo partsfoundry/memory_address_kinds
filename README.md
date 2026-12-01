@@ -217,28 +217,33 @@ the assertion that the patch breaks. `git checkout -- src` reverts the patch.
 
 ## How it differs from other address crates
 
-Read from each crate's source on crates.io.
+Read from each crate's source on crates.io, at the newest version published, pre-releases included.
 
-- [`x86_64`](https://crates.io/crates/x86_64) 0.15.5 has `VirtAddr(u64)` and `PhysAddr(u64)`. Its
+- [`x86_64`](https://crates.io/crates/x86_64) 0.16.0-rc.0 has `VirtAddr(u64)` and `PhysAddr(u64)`. Its
   `new` panics on a non-canonical virtual address or a physical address with a bit set above bit 51,
   by the x86-64 rules, and `try_new` refuses one. It implements `Add<u64>` and `Sub<u64>`, which
   panic on overflow, offers `align_up` and `align_down` for power-of-two alignments, converts a
-  virtual address to and from a pointer, and implements `kani::Arbitrary` for `VirtAddr` under
+  virtual address to and from a pointer, and implements `kani::Arbitrary` for both types under
   `cfg(kani)`.
 - [`memory_addresses`](https://crates.io/crates/memory_addresses) 0.4.0, from the Hermit project, has
   `VirtAddr` and `PhysAddr` over `u64` on x86-64, 64-bit Arm and RISC-V and over `usize` elsewhere, with
   each architecture's canonical check in `new`. It implements `From<usize>`, `Add`, `Sub` and the bit
   operators, and gives `checked_add` and `checked_sub` through its `MemoryAddress` trait.
-- [`memory_addr`](https://crates.io/crates/memory_addr) 0.4.1, from the ArceOS project, mints
+- [`memory_addr`](https://crates.io/crates/memory_addr) 0.5.0-alpha.const-addr-and-ranges.0, from the
+  ArceOS project, mints
   `PhysAddr(usize)` and `VirtAddr(usize)` with one macro. They implement `From<usize>`, `Into<usize>`,
   `Default`, and `Add` and `Sub`, which panic on overflow in a debug build; its `MemoryAddr` trait
   adds the `checked_`, `wrapping_` and `overflowing_` forms, alignment for powers of two, and address
-  ranges.
+  ranges. This pre-release can make the types and traits `const`, and needs a nightly compiler.
 
 None of the three has a type for an address as a device sees it, so a DMA address shares a type
 with a physical one, and nothing marks where an IOMMU translates. This crate adds
 `VirtualDeviceAddress`, keeps a `u64` on every target, leaves the canonical check to paging code, and
 has no conversion that compiles without a call a reader can see.
+
+Each claim above describes the version it names. [`docs/compared-crates.toml`](docs/compared-crates.toml)
+records the date of each reading; a weekly check opens an issue when one of these crates releases a
+newer version.
 
 ## Minimum Rust version
 
