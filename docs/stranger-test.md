@@ -18,4 +18,12 @@ What a run is:
    not against the stranger.
 4. Record the date on the line below.
 
-Last run: none
+Last run: 2026-12-08
+
+Result of that run: the stranger built the crate, passed 12 unit tests and 5 documentation tests,
+built it for the three bare-metal targets, proved all six Kani harnesses in about four minutes,
+turned one harness red with its falsification patch, built the documentation and checked the
+minimum Rust version, without reading any source file. Kani and the targets were already present,
+so the run did not show whether an install from the README works. It found no wrong answer from the
+crate; it found three gaps in the README, and the change that recorded the run fixed all three. The
+full record is in [the run appendix](stranger-test-run-2026-12-08.md).
