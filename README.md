@@ -204,8 +204,9 @@ git checkout -- src
 
 The harness name is the part of the patch's file name after `verification.`. The run ends with
 `Complete - 0 successfully verified harnesses, 1 failures, 1 total.`, and the failed check names
-the assertion that the patch breaks, on the line that starts `Failed Checks:`; the output around
-it lists many more checks, so `| grep 'Failed Checks'` after the command finds the one that matters. `git checkout -- src` reverts the patch.
+the assertion that the patch breaks, on the line that starts `Failed Checks:`. The output around it
+lists many more checks, so `| grep 'Failed Checks'` after the command finds the one that matters.
+`git checkout -- src` reverts the patch.
 
 ## BUGS
 
