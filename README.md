@@ -172,11 +172,12 @@ The proofs need Kani, which `rustup` does not install. Install it once, with net
 `cargo install --locked kani-verifier --version 0.68.0`, then `cargo kani setup`, which downloads a
 model checker. CI uses version 0.68.0, and another version may verify differently.
 
-Then `cargo kani`, from the crate's directory, runs all six harnesses. On one development machine,
-with three harnesses at a time (`cargo kani -j 3`), that took under two minutes, and no model
-checker process used more than about 320 megabytes. The division in the alignment proofs is the
-slow part: the slowest harness took about a minute and a half. CI runs plain `cargo kani`, with no
-extra flags. To run one harness, give its full path and `--exact`:
+Then `cargo kani`, from the crate's directory, runs all six harnesses one after another. On a
+machine with 80 cores that took about four minutes, and no model checker process used more than
+about 320 megabytes. The division in the alignment proofs is the slow part: the slowest harness,
+`alignment_methods_are_exact_for_powers_of_two`, took about three minutes, and the other five
+together took about a minute and a half. `cargo kani -j 3` runs three harnesses at a time and is
+bounded by the slowest one. CI runs plain `cargo kani`, with no extra flags. To run one harness, give its full path and `--exact`:
 
 ```sh
 cargo kani --harness verification::checked_add_is_the_exact_sum --exact
@@ -191,7 +192,7 @@ A passing run prints several lines that look alarming. All of them are expected:
 - Checks described as unreachable code. They report code that cannot run, and they are no failure.
 - Future-compatibility warnings from the toolchain Kani ships.
 
-Trust the last line of the run: `Complete - 6 successfully verified harnesses, 0 failures, 6 total.`
+Trust the last line of the run, and not the length of the output: `Complete - 6 successfully verified harnesses, 0 failures, 6 total.`
 
 ### Running one falsification patch
 
@@ -203,7 +204,9 @@ git checkout -- src
 
 The harness name is the part of the patch's file name after `verification.`. The run ends with
 `Complete - 0 successfully verified harnesses, 1 failures, 1 total.`, and the failed check names
-the assertion that the patch breaks. `git checkout -- src` reverts the patch.
+the assertion that the patch breaks, on the line that starts `Failed Checks:`. The output around it
+lists many more checks, so `| grep 'Failed Checks'` after the command finds the one that matters.
+`git checkout -- src` reverts the patch.
 
 ## BUGS
 
@@ -244,6 +247,15 @@ has no conversion that compiles without a call a reader can see.
 Each claim above describes the version it names. [`docs/compared-crates.toml`](docs/compared-crates.toml)
 records the date of each reading; a weekly check opens an issue when one of these crates releases a
 newer version.
+
+## Documentation
+
+```sh
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
+```
+
+This builds the documentation with every warning an error, and prints nothing but
+`Finished` and the path of the page it wrote. The crate has no fuzz target.
 
 ## Minimum Rust version
 
