@@ -5,6 +5,10 @@ sentence beside it.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.1.0-pre.1 (2026-12-09)
+
 - First version: `VirtualCpuAddress`, `VirtualDeviceAddress` and `PhysicalMemoryAddress`, each
   `repr(transparent)` over `u64`, with `new`, `get`, `checked_add`, `checked_sub`,
   `is_multiple_of`, `checked_next_multiple_of` and `checked_previous_multiple_of` (a provisional
