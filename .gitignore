@@ -11,3 +11,6 @@ mutants.out.old
 fuzz/target
 fuzz/corpus
 fuzz/artifacts
+
+# A lane's notes and drafts, kept beside its worktree. Nothing here is source.
+/scratchpad/
