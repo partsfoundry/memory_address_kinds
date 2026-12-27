@@ -216,8 +216,9 @@ impl core::fmt::Debug for VirtualCpuAddress {
 /// access transfer, which the IOMMU translates to a [`PhysicalMemoryAddress`]. Some sources call it
 /// an I/O virtual address or a bus address.
 ///
-/// Where no IOMMU translates, or its mapping is the identity, the value equals the physical
-/// address, and the type still says which view the code means.
+/// Where neither an IOMMU nor a host bridge translates the address, or the mapping is the
+/// identity, the value equals the physical address, and the type still says which view the code
+/// means.
 ///
 /// It holds a `u64` on every target. [`new`](Self::new) accepts every value and checks nothing.
 /// The crate documentation lists what the type leaves out, and why.
