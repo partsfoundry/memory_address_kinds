@@ -6,8 +6,8 @@ sentence beside it.
 ## Unreleased
 
 - `strict_add`, `checked_distance_from` and `compare` (all three provisional names) and
-  `core::fmt::LowerHex` on all three address types, with unit tests for the edges, Kani proofs and
-  falsification patches for the new arithmetic and comparison.
+  `core::fmt::LowerHex` on all three address types. Unit tests cover the edges, and Kani proofs
+  with falsification patches cover the new arithmetic and comparison.
 
 ## 0.1.0-pre.1 (2026-12-09)
 
