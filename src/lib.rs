@@ -226,6 +226,7 @@ impl core::fmt::Debug for VirtualCpuAddress {
 /// It holds a `u64` on every target. [`new`](Self::new) accepts every value and checks nothing.
 /// The crate documentation lists what the type leaves out, and why.
 #[doc(alias = "iova")]
+#[doc(alias = "bus_address")]
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(transparent)]
 pub struct VirtualDeviceAddress(u64);
@@ -295,7 +296,8 @@ impl core::fmt::Debug for VirtualDeviceAddress {
 /// [`VirtualCpuAddress`] and a [`VirtualDeviceAddress`] end after translation.
 ///
 /// It takes no view in its name because there is only one physical address space, shared by the
-/// CPU and by every device. A memory-mapped input and output (MMIO) register address is one too.
+/// CPU and by every device. The address of a memory-mapped input and output (MMIO) register is a
+/// `PhysicalMemoryAddress` too.
 ///
 /// It holds a `u64` on every target. [`new`](Self::new) accepts every value and checks nothing.
 /// The crate documentation lists what the type leaves out, and why.
