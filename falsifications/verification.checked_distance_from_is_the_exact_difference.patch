@@ -13,7 +13,7 @@ than the address.
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -270,7 +270,7 @@
+@@ -271,7 +271,7 @@
      /// Name: provisional. The issue proposed `checked_distance_from`; it names a checked answer and
      /// the address the distance is measured from.
      pub const fn checked_distance_from(self, other: Self) -> Option<u64> {
@@ -22,7 +22,7 @@ diff --git a/src/lib.rs b/src/lib.rs
      }
  
      /// Compares this address with `other` by value, as `Ord::cmp` does, in a `const` context.
-@@ -391,7 +391,7 @@
+@@ -392,7 +392,7 @@
      /// Name: provisional. The issue proposed `checked_distance_from`; it names a checked answer and
      /// the address the distance is measured from.
      pub const fn checked_distance_from(self, other: Self) -> Option<u64> {
@@ -31,7 +31,7 @@ diff --git a/src/lib.rs b/src/lib.rs
      }
  
      /// Compares this address with `other` by value, as `Ord::cmp` does, in a `const` context.
-@@ -508,7 +508,7 @@
+@@ -509,7 +509,7 @@
      /// Name: provisional. The issue proposed `checked_distance_from`; it names a checked answer and
      /// the address the distance is measured from.
      pub const fn checked_distance_from(self, other: Self) -> Option<u64> {

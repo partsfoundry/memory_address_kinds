@@ -12,7 +12,7 @@ panicking.
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -156,10 +156,7 @@
+@@ -157,10 +157,7 @@
  
      /// `value + bytes`, panicking past `u64::MAX` in every build.
      pub(crate) const fn strict_add(value: u64, bytes: u64) -> u64 {

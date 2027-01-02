@@ -11,7 +11,7 @@ for any pair of values that differ.
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -164,9 +164,9 @@
+@@ -165,9 +165,9 @@
  
      /// The ordering of `value` against `other`, as `Ord::cmp` answers it.
      pub(crate) const fn compare(value: u64, other: u64) -> core::cmp::Ordering {

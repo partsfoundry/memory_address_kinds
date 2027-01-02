@@ -77,7 +77,8 @@ assert_eq!(end.checked_distance_from(frame), Some(4096));
 assert_eq!(frame.checked_distance_from(end), None);
 
 // Comparing in a `const` context.
-const ORDER: core::cmp::Ordering = frame.compare(end);
+const ORDER: core::cmp::Ordering =
+    PhysicalMemoryAddress::new(0x8020_0000).compare(PhysicalMemoryAddress::new(0x8020_1000));
 assert!(ORDER.is_lt());
 
 // The bare value in hexadecimal, as `u64` prints it.

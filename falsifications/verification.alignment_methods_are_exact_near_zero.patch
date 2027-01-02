@@ -13,7 +13,7 @@ an address on which the mask and the division disagree.
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -150,7 +150,7 @@
+@@ -151,7 +151,7 @@
          if alignment == 0 {
              None
          } else {
