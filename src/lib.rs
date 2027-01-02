@@ -52,7 +52,7 @@
 //! // The bare value in hexadecimal, as `u64` prints it.
 //! assert_eq!(format!("{:#x}", frame), "0x80200000");
 //! ```
-//!
+
 //! A physical address is not a virtual one, and the compiler says so:
 //!
 //! ```compile_fail
