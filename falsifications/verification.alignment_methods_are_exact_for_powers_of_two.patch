@@ -15,7 +15,7 @@ Region: 1 src/lib.rs arithmetic::checked_next_multiple_of sha256:7582a4ec7344712
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -116,7 +116,10 @@
+@@ -142,7 +142,10 @@
      /// The smallest multiple of `alignment` at or above `value`, or [`None`] when `alignment` is
      /// zero or that multiple is past `u64::MAX`.
      pub(crate) const fn checked_next_multiple_of(value: u64, alignment: u64) -> Option<u64> {

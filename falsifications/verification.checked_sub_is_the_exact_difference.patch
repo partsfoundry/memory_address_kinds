@@ -14,7 +14,7 @@ Region: 1 src/lib.rs arithmetic::checked_sub sha256:dec9872287c1f33b3a773c25d0a1
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -100,7 +100,7 @@
+@@ -126,7 +126,7 @@
  
      /// `value - bytes`, or [`None`] below zero.
      pub(crate) const fn checked_sub(value: u64, bytes: u64) -> Option<u64> {

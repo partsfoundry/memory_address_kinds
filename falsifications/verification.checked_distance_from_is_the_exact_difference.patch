@@ -1,0 +1,46 @@
+Falsifies `memory_address_kinds::checked_distance_from_is_the_exact_difference`.
+
+The defect: `checked_distance_from` saturates at zero instead of refusing when
+`other` is higher. It answers `Some(self.0.saturating_sub(other.0))`, which matches
+the exact difference whenever `other` is at or below the address, so every test that
+measures downward still passes. From a lower address it answers `Some(0)` instead of
+`None`, as if the two addresses were equal.
+
+Expected to fail: `assert!(other <= value)` in the `Some` arm of
+`checked_distance_from_is_the_exact_difference`, for any pair with `other` higher
+than the address.
+
+Region: 1 src/lib.rs VirtualCpuAddress::checked_distance_from sha256:15e2a573a4e49d345b6d05baee1e812e6d7ef098a34cb2f80e2ce5304deb292c
+Region: 2 src/lib.rs VirtualDeviceAddress::checked_distance_from sha256:15e2a573a4e49d345b6d05baee1e812e6d7ef098a34cb2f80e2ce5304deb292c
+Region: 3 src/lib.rs PhysicalMemoryAddress::checked_distance_from sha256:15e2a573a4e49d345b6d05baee1e812e6d7ef098a34cb2f80e2ce5304deb292c
+
+diff --git a/src/lib.rs b/src/lib.rs
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -271,7 +271,7 @@
+     /// Name: provisional. The issue proposed `checked_distance_from`; it names a checked answer and
+     /// the address the distance is measured from.
+     pub const fn checked_distance_from(self, other: Self) -> Option<u64> {
+-        arithmetic::checked_sub(self.0, other.0)
++        Some(self.0.saturating_sub(other.0))
+     }
+ 
+     /// Compares this address with `other` by value, as `Ord::cmp` does, in a `const` context.
+@@ -396,7 +396,7 @@
+     /// Name: provisional. The issue proposed `checked_distance_from`; it names a checked answer and
+     /// the address the distance is measured from.
+     pub const fn checked_distance_from(self, other: Self) -> Option<u64> {
+-        arithmetic::checked_sub(self.0, other.0)
++        Some(self.0.saturating_sub(other.0))
+     }
+ 
+     /// Compares this address with `other` by value, as `Ord::cmp` does, in a `const` context.
+@@ -513,7 +513,7 @@
+     /// Name: provisional. The issue proposed `checked_distance_from`; it names a checked answer and
+     /// the address the distance is measured from.
+     pub const fn checked_distance_from(self, other: Self) -> Option<u64> {
+-        arithmetic::checked_sub(self.0, other.0)
++        Some(self.0.saturating_sub(other.0))
+     }
+ 
+     /// Compares this address with `other` by value, as `Ord::cmp` does, in a `const` context.

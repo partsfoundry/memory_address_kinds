@@ -13,7 +13,7 @@ Region: 1 src/lib.rs arithmetic::is_multiple_of sha256:38b3769e1047f3b5658aa016f
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -106,11 +106,7 @@
+@@ -132,11 +132,7 @@
      /// Whether `value` is a multiple of `alignment`. Zero is the only multiple of zero, as in
      /// `u64::is_multiple_of`.
      pub(crate) const fn is_multiple_of(value: u64, alignment: u64) -> bool {
