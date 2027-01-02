@@ -156,6 +156,7 @@ mod arithmetic {
     }
 
     /// `value + bytes`, panicking past `u64::MAX` in every build.
+    #[track_caller]
     pub(crate) const fn strict_add(value: u64, bytes: u64) -> u64 {
         match value.checked_add(bytes) {
             Some(value) => value,
@@ -260,6 +261,7 @@ impl VirtualCpuAddress {
     ///
     /// Name: provisional. The issue proposed `strict_add`; the standard library's `strict_add`
     /// gives the name the same meaning.
+    #[track_caller]
     pub const fn strict_add(self, bytes: u64) -> Self {
         Self(arithmetic::strict_add(self.0, bytes))
     }
@@ -381,6 +383,7 @@ impl VirtualDeviceAddress {
     ///
     /// Name: provisional. The issue proposed `strict_add`; the standard library's `strict_add`
     /// gives the name the same meaning.
+    #[track_caller]
     pub const fn strict_add(self, bytes: u64) -> Self {
         Self(arithmetic::strict_add(self.0, bytes))
     }
@@ -498,6 +501,7 @@ impl PhysicalMemoryAddress {
     ///
     /// Name: provisional. The issue proposed `strict_add`; the standard library's `strict_add`
     /// gives the name the same meaning.
+    #[track_caller]
     pub const fn strict_add(self, bytes: u64) -> Self {
         Self(arithmetic::strict_add(self.0, bytes))
     }
@@ -569,9 +573,9 @@ mod arbitrary {
 /// not. The alignment harnesses prove that no address and alignment can make a method panic, then
 /// check each answer exactly over three ranges: any address with any power-of-two alignment, every
 /// address below 256 with every alignment below 256, and every address within 63 of `u64::MAX`
-/// with every alignment below 64. Answers are checked against exact integer arithmetic in `u128`,
-/// so no specification repeats the code it checks. Behind `#[cfg(kani)]`, so only `cargo kani`
-/// compiles it.
+/// with every alignment below 64. Arithmetic and alignment answers are checked against exact
+/// integer arithmetic in `u128`, and `compare` answers against `Ord::cmp`, so no specification
+/// repeats the code it checks. Behind `#[cfg(kani)]`, so only `cargo kani` compiles it.
 #[cfg(kani)]
 mod verification {
     use super::*;
@@ -869,13 +873,7 @@ mod verification {
     fn compare_orders_as_the_value() {
         let value: u64 = kani::any();
         let other: u64 = kani::any();
-        let expected = if value < other {
-            core::cmp::Ordering::Less
-        } else if value > other {
-            core::cmp::Ordering::Greater
-        } else {
-            core::cmp::Ordering::Equal
-        };
+        let expected = value.cmp(&other);
         assert_eq!(
             VirtualCpuAddress::new(value).compare(VirtualCpuAddress::new(other)),
             expected

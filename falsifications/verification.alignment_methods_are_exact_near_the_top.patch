@@ -14,7 +14,7 @@ whose next multiple still fits.
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -116,7 +116,13 @@
+@@ -142,7 +142,13 @@
      /// The smallest multiple of `alignment` at or above `value`, or [`None`] when `alignment` is
      /// zero or that multiple is past `u64::MAX`.
      pub(crate) const fn checked_next_multiple_of(value: u64, alignment: u64) -> Option<u64> {

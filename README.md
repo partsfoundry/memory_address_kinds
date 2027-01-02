@@ -127,9 +127,9 @@ assert_eq!(
 ## What is proven
 
 Ten [Kani](https://github.com/model-checking/kani) harnesses, in `mod verification` at the end of
-`src/lib.rs`. Each runs the methods on all three kinds and checks every answer against exact integer
-arithmetic in `u128`, so no specification repeats the code it checks. Kani also checks every
-arithmetic operation for overflow and division by zero.
+`src/lib.rs`. Each runs the methods on all three kinds. It checks `compare` against `Ord::cmp` and
+every other answer against exact integer arithmetic in `u128`, so no specification repeats the code
+it checks. Kani also checks every arithmetic operation for overflow and division by zero.
 
 - `checked_add_is_the_exact_sum`: for any address and any byte count, `checked_add` answers the
   exact sum when it fits in a `u64`, and `None` only when it does not.
@@ -216,10 +216,12 @@ model checker. CI uses version 0.69.0, and another version may verify differentl
 
 Then `cargo kani`, from the crate's directory, runs all ten harnesses one after another. The times
 below come from a run of the six earlier harnesses. On a machine with 80 cores that took about four
-minutes, and no model checker process used more than about 320 megabytes. The division in the alignment proofs is the slow part: the slowest harness,
+minutes, and no model checker process used more than about 320 megabytes. The division in the
+alignment proofs is the slow part: the slowest harness,
 `alignment_methods_are_exact_for_powers_of_two`, took about three minutes, and the other five
 together took about a minute and a half. `cargo kani -j 3` runs three harnesses at a time and is
-bounded by the slowest one. CI runs plain `cargo kani`, with no extra flags. To run one harness, give its full path and `--exact`:
+bounded by the slowest one. CI runs plain `cargo kani`, with no extra flags. To run one harness,
+give its full path and `--exact`:
 
 ```sh
 cargo kani --harness verification::checked_add_is_the_exact_sum --exact
@@ -234,7 +236,8 @@ A passing run prints several lines that look alarming. All of them are expected:
 - Checks described as unreachable code. They report code that cannot run, and they are no failure.
 - Future-compatibility warnings from the toolchain Kani ships.
 
-Trust the last line of the run, and not the length of the output: `Complete - 10 successfully verified harnesses, 0 failures, 10 total.`
+Trust the last line of the run, and not the length of the output: `Complete - 10 successfully
+verified harnesses, 0 failures, 10 total.`
 
 ### Running one falsification patch
 

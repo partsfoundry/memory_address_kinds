@@ -12,7 +12,7 @@ whose sum passes `u64::MAX`.
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -95,7 +95,7 @@
+@@ -121,7 +121,7 @@
  mod arithmetic {
      /// `value + bytes`, or [`None`] past `u64::MAX`.
      pub(crate) const fn checked_add(value: u64, bytes: u64) -> Option<u64> {
