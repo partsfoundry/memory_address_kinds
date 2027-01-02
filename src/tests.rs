@@ -444,21 +444,21 @@ fn debug_prints_hexadecimal() {
 
 #[test]
 fn lower_hex_prints_the_value() {
-    fn assert_lower_hex<T: core::fmt::LowerHex>(address: T, value: u64) {
-        assert_eq!(format!("{:x}", address), format!("{value:x}"));
-        assert_eq!(format!("{:#x}", address), format!("{value:#x}"));
-        assert_eq!(format!("{:016x}", address), format!("{value:016x}"));
-        assert_eq!(format!("{:>18x}", address), format!("{:>18x}", value));
+    fn assert_lower_hex<T: core::fmt::LowerHex>(item: T, value: u64) {
+        assert_eq!(format!("{:x}", item), format!("{value:x}"));
+        assert_eq!(format!("{:#x}", item), format!("{value:#x}"));
+        assert_eq!(format!("{:016x}", item), format!("{value:016x}"));
+        assert_eq!(format!("{:>18x}", item), format!("{:>18x}", value));
     }
     for value in VALUES {
         assert_lower_hex(VirtualCpuAddress::new(value), value);
         assert_lower_hex(VirtualDeviceAddress::new(value), value);
         assert_lower_hex(PhysicalMemoryAddress::new(value), value);
     }
-    let address = PhysicalMemoryAddress::new(0x8020_0000);
-    assert_eq!(format!("{:x}", address), "80200000");
-    assert_eq!(format!("{:#x}", address), "0x80200000");
-    assert_eq!(format!("{:016x}", address), "0000000080200000");
+    let page = PhysicalMemoryAddress::new(0x8020_0000);
+    assert_eq!(format!("{:x}", page), "80200000");
+    assert_eq!(format!("{:#x}", page), "0x80200000");
+    assert_eq!(format!("{:016x}", page), "0000000080200000");
 }
 
 #[test]
