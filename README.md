@@ -17,9 +17,14 @@ handles as plain numbers:
 - `VirtualCpuAddress`: a virtual address as the CPU sees it, which the CPU's page tables translate.
 - `VirtualDeviceAddress`: a virtual address as a device sees it, the address a device reads or
   writes in a direct memory access (DMA) transfer, which the IOMMU translates. Other sources call it
-  an I/O virtual address or a bus address.
+  an I/O virtual address. A peripheral component interconnect (PCI) base address register (BAR)
+  holds an address on the PCI bus, which is not a `VirtualDeviceAddress`. A host bridge may
+  translate it, so the value in a BAR is not by itself a `PhysicalMemoryAddress`. The physical
+  address at which the CPU reaches a memory BAR is one.
 - `PhysicalMemoryAddress`: the one physical address space where both translations end. It takes no
-  view in its name because the CPU and every device share it.
+  view in its name because the CPU and every device share it. A memory-mapped input and output
+  (MMIO) register address is a `PhysicalMemoryAddress`: the machine has one physical address space,
+  and page tables map memory and registers alike.
 
 As bare `u64` values the three mix silently, and the mistake passes every test wherever two of them
 happen to be equal, as they are under an identity mapping. As three types, the mix is a compile
@@ -39,8 +44,7 @@ Each type is `repr(transparent)` over `u64` and has the same methods:
 - `is_multiple_of(alignment)` and `checked_next_multiple_of(alignment)` answer as the `u64` methods
   of the same names do.
 - `checked_previous_multiple_of(alignment)` rounds down to a multiple of the alignment, and answers
-  `None` only for an alignment of zero. The name is provisional. An alignment need not be a power of
-  two.
+  `None` only for an alignment of zero. An alignment need not be a power of two.
 - `Clone`, `Copy`, `PartialEq`, `Eq`, `PartialOrd`, `Ord` and `Hash` come from the value, and
   `Debug` prints it in hexadecimal: `PhysicalMemoryAddress(0x80200000)`. `core::fmt::LowerHex`
   prints the bare value as `u64` does, so `format!("{:#x}", address)` gives `0x80200000`.
@@ -192,8 +196,6 @@ small.
 - No canonical-address check. Which virtual addresses are canonical depends on the paging mode
   (39, 48 or 57 bits, four or five levels), so the check belongs to the paging code that knows the
   mode. `new` accepts every `u64`.
-- No register addresses. The addresses of memory-mapped input and output (MMIO) registers are
-  out of scope. This crate types memory that a CPU or a device reaches through a translation.
 
 ## Building and testing
 
@@ -215,11 +217,11 @@ The proofs need Kani, which `rustup` does not install. Install it once, with net
 model checker. CI uses version 0.69.0, and another version may verify differently.
 
 Then `cargo kani`, from the crate's directory, runs all ten harnesses one after another. The times
-below come from a run of the six earlier harnesses. On a machine with 80 cores that took about four
-minutes, and no model checker process used more than about 320 megabytes. The division in the
-alignment proofs is the slow part: the slowest harness,
-`alignment_methods_are_exact_for_powers_of_two`, took about three minutes, and the other five
-together took about a minute and a half. `cargo kani -j 3` runs three harnesses at a time and is
+below come from a run of the six earlier harnesses. On a GitHub-hosted runner it takes about two
+minutes. No model checker process used more than about 320 megabytes on a machine with 80 cores.
+The division in the alignment proofs is the slow part: the slowest harness,
+`alignment_methods_are_exact_for_powers_of_two`, takes about a minute and a half, and the other
+five together take about 45 seconds. `cargo kani -j 3` runs three harnesses at a time and is
 bounded by the slowest one. CI runs plain `cargo kani`, with no extra flags. To run one harness,
 give its full path and `--exact`:
 
@@ -253,6 +255,15 @@ the assertion that the patch breaks, on the line that starts `Failed Checks:`. T
 lists many more checks, so `| grep 'Failed Checks'` after the command finds the one that matters.
 `git checkout -- src` reverts the patch.
 
+## Documentation
+
+```sh
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
+```
+
+This builds the documentation with every warning an error, and prints nothing but
+`Finished` and the path of the page it wrote. The crate has no fuzz target.
+
 ## BUGS
 
 - A type protects only while the value stays wrapped. Code that calls `get` at once and passes the
@@ -262,8 +273,6 @@ lists many more checks, so `| grep 'Failed Checks'` after the command finds the 
   `PhysicalMemoryAddress::new(virtual_address.get())`. They stop the silent one.
 - The names `strict_add`, `checked_distance_from` and `compare` are provisional and await
   ratification before release.
-- The name `checked_previous_multiple_of` is provisional. The documentation also finds it under
-  `align_down`, the name other address crates use.
 
 ## How it differs from other address crates
 
@@ -294,15 +303,6 @@ has no conversion that compiles without a call a reader can see.
 Each claim above describes the version it names. [`docs/compared-crates.toml`](docs/compared-crates.toml)
 records the date of each reading; a weekly check opens an issue when one of these crates releases a
 newer version.
-
-## Documentation
-
-```sh
-RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
-```
-
-This builds the documentation with every warning an error, and prints nothing but
-`Finished` and the path of the page it wrote. The crate has no fuzz target.
 
 ## Minimum Rust version
 

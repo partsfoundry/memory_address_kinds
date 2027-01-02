@@ -10,10 +10,14 @@ Expected to fail: `assert!(other <= value)` in the `Some` arm of
 `checked_distance_from_is_the_exact_difference`, for any pair with `other` higher
 than the address.
 
+Region: 1 src/lib.rs VirtualCpuAddress::checked_distance_from sha256:15e2a573a4e49d345b6d05baee1e812e6d7ef098a34cb2f80e2ce5304deb292c
+Region: 2 src/lib.rs VirtualDeviceAddress::checked_distance_from sha256:15e2a573a4e49d345b6d05baee1e812e6d7ef098a34cb2f80e2ce5304deb292c
+Region: 3 src/lib.rs PhysicalMemoryAddress::checked_distance_from sha256:15e2a573a4e49d345b6d05baee1e812e6d7ef098a34cb2f80e2ce5304deb292c
+
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -273,7 +273,7 @@
+@@ -271,7 +271,7 @@
      /// Name: provisional. The issue proposed `checked_distance_from`; it names a checked answer and
      /// the address the distance is measured from.
      pub const fn checked_distance_from(self, other: Self) -> Option<u64> {
@@ -22,7 +26,7 @@ diff --git a/src/lib.rs b/src/lib.rs
      }
  
      /// Compares this address with `other` by value, as `Ord::cmp` does, in a `const` context.
-@@ -395,7 +395,7 @@
+@@ -396,7 +396,7 @@
      /// Name: provisional. The issue proposed `checked_distance_from`; it names a checked answer and
      /// the address the distance is measured from.
      pub const fn checked_distance_from(self, other: Self) -> Option<u64> {

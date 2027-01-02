@@ -9,6 +9,8 @@ Expected to fail: `panicking_call_never_returns()` is reached in
 `strict_add_panics_on_overflow`, because the overflowing call returns instead of
 panicking.
 
+Region: 1 src/lib.rs arithmetic::strict_add sha256:6b20713d0aa90afd284351c03401814ff54fd56ba790ac40b8bd038767911eba
+
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs

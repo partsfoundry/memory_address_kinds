@@ -8,6 +8,8 @@ one byte past it.
 Expected to fail: `assert_eq!(...strict_add(bytes).get(), sum as u64)` in
 `strict_add_is_the_exact_sum`, for any address and byte count whose sum fits.
 
+Region: 1 src/lib.rs arithmetic::strict_add sha256:3e262cbc1519f70da0907b9eba5bd99123e912418dd077a0ecbc0617b36686ee
+
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs

@@ -8,6 +8,8 @@ pass is a page or block size, so tests still pass. An alignment of zero, which
 Expected to fail: Kani's division-by-zero check on `value % alignment` in
 `arithmetic::is_multiple_of`, for an alignment of zero.
 
+Region: 1 src/lib.rs arithmetic::is_multiple_of sha256:38b3769e1047f3b5658aa016fa28bfcaca96f010420ac11e83d508412824e092
+
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs

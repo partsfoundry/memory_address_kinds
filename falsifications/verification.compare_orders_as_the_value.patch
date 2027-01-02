@@ -8,6 +8,8 @@ backwards.
 Expected to fail: the `compare` answer assertions in `compare_orders_as_the_value`,
 for any pair of values that differ.
 
+Region: 1 src/lib.rs arithmetic::compare sha256:9236a533380fad21921a5c06f16fe008b9a5c7f2feac658ab5047f2813d11caf
+
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs

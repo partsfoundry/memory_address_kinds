@@ -9,6 +9,8 @@ machines, and a walk down from a region's start lands on it.
 Expected to fail: `assert!(result as u128 + bytes as u128 == value as u128)`, for any
 byte count above the address.
 
+Region: 1 src/lib.rs arithmetic::checked_sub sha256:dec9872287c1f33b3a773c25d0a16226baa87753e744bfc14399c8386bc97205
+
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs

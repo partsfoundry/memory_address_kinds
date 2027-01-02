@@ -10,6 +10,8 @@ Expected to fail: `assert!((result as u128) < value as u128 + alignment as u128)
 the `Some` arm of `checked_next_multiple_of`, for any address already on a boundary
 whose next boundary fits.
 
+Region: 1 src/lib.rs arithmetic::checked_next_multiple_of sha256:7582a4ec7344712ffd0c25b22e03894629ea65318f9a7a9fcfef313f887d96f7
+
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs
