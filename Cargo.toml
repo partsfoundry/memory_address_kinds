@@ -8,7 +8,7 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/partsfoundry/memory_address_kinds"
 readme = "README.md"
 keywords = ["address", "physical", "virtual", "no-std", "kani"]
-categories = ["no-std", "embedded", "os", "memory-management"]
+categories = ["no-std", "no-std::no-alloc", "embedded", "os", "memory-management"]
 publish = false     # held until the maintainers decide the first release
 
 # no_std and dependency-free. Each address kind is a `u64` behind its own type, so passing a
@@ -17,6 +17,7 @@ publish = false     # held until the maintainers decide the first release
 [lints.rust]
 # `cfg(kani)` is set by the Kani model checker, which proves this crate's harnesses.
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+unsafe_code = "forbid"
 # This crate has no `unsafe` code, so this lint has nothing to read; the shared standalone gate asks
 # every crate to carry it, and it costs nothing here.
 unsafe_op_in_unsafe_fn = "warn"

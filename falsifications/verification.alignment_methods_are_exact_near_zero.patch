@@ -10,6 +10,8 @@ Expected to fail: `assert!(is_exact_multiple(result, alignment))` in the `Some` 
 of `checked_previous_multiple_of`, for an alignment that is not a power of two and
 an address on which the mask and the division disagree.
 
+Region: 1 src/lib.rs arithmetic::checked_previous_multiple_of sha256:0d6ff58a5a02f410cd182826a1c70c0f061fd4c22a1448c015a1a3e31bf9ab25
+
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs

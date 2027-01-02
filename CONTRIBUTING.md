@@ -47,3 +47,8 @@ request check depends on them.
   there holds the pull request like the rest. Its license, `(MIT OR Apache-2.0) AND` the
   National Center for Supercomputing Applications (NCSA) license, needs no `deny.toml` exception
   while `fuzz/` is a workspace of its own, because the supply-chain job reads the crate's manifest only.
+
+## Fuzzing
+
+No fuzz target applies to this crate. Its API decodes no bytes, and the proofs and unit tests cover
+its methods.
