@@ -83,8 +83,8 @@
 //!   mode (39, 48 or 57 bits, four or five levels), so the check belongs to the paging code that
 //!   knows the mode. [`new`](VirtualCpuAddress::new) accepts every `u64`.
 //!
-//! Register addresses of memory-mapped input and output (MMIO) are out of scope: this crate types
-//! memory that a CPU or a device reads and writes through a translation, not device registers.
+//! Register addresses are not an omission: a memory-mapped input and output (MMIO) register
+//! address is a [`PhysicalMemoryAddress`], because the machine has one physical address space.
 
 #![no_std]
 
@@ -214,16 +214,20 @@ impl core::fmt::Debug for VirtualCpuAddress {
 
 /// A virtual address as a device sees it: the address a device reads or writes in a direct memory
 /// access transfer, which the IOMMU translates to a [`PhysicalMemoryAddress`]. Some sources call it
-/// an I/O virtual address or a bus address.
+/// an I/O virtual address.
 ///
 /// Where neither an IOMMU nor a host bridge translates the address, or the mapping is the
 /// identity, the value equals the physical address, and the type still says which view the code
 /// means.
 ///
+/// A peripheral component interconnect (PCI) base address register (BAR) holds an address on the
+/// PCI bus, which is not a `VirtualDeviceAddress`. A host bridge may translate it, so the value in
+/// a BAR is not by itself a [`PhysicalMemoryAddress`]. The physical address at which the CPU
+/// reaches a memory BAR is one.
+///
 /// It holds a `u64` on every target. [`new`](Self::new) accepts every value and checks nothing.
 /// The crate documentation lists what the type leaves out, and why.
 #[doc(alias = "iova")]
-#[doc(alias = "bus_address")]
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(transparent)]
 pub struct VirtualDeviceAddress(u64);
@@ -295,7 +299,7 @@ impl core::fmt::Debug for VirtualDeviceAddress {
 /// [`VirtualCpuAddress`] and a [`VirtualDeviceAddress`] end after translation.
 ///
 /// It takes no view in its name because there is only one physical address space, shared by the
-/// CPU and by every device.
+/// CPU and by every device. A memory-mapped input and output (MMIO) register address is one too.
 ///
 /// It holds a `u64` on every target. [`new`](Self::new) accepts every value and checks nothing.
 /// The crate documentation lists what the type leaves out, and why.

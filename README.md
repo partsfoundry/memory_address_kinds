@@ -17,9 +17,14 @@ handles as plain numbers:
 - `VirtualCpuAddress`: a virtual address as the CPU sees it, which the CPU's page tables translate.
 - `VirtualDeviceAddress`: a virtual address as a device sees it, the address a device reads or
   writes in a direct memory access (DMA) transfer, which the IOMMU translates. Other sources call it
-  an I/O virtual address or a bus address.
+  an I/O virtual address. A peripheral component interconnect (PCI) base address register (BAR)
+  holds an address on the PCI bus, which is not a `VirtualDeviceAddress`. A host bridge may
+  translate it, so the value in a BAR is not by itself a `PhysicalMemoryAddress`. The physical
+  address at which the CPU reaches a memory BAR is one.
 - `PhysicalMemoryAddress`: the one physical address space where both translations end. It takes no
-  view in its name because the CPU and every device share it.
+  view in its name because the CPU and every device share it. A memory-mapped input and output
+  (MMIO) register address is a `PhysicalMemoryAddress`: the machine has one physical address space,
+  and page tables map memory and registers alike.
 
 As bare `u64` values the three mix silently, and the mistake passes every test wherever two of them
 happen to be equal, as they are under an identity mapping. As three types, the mix is a compile
@@ -150,8 +155,6 @@ small.
 - No canonical-address check. Which virtual addresses are canonical depends on the paging mode
   (39, 48 or 57 bits, four or five levels), so the check belongs to the paging code that knows the
   mode. `new` accepts every `u64`.
-- No register addresses. The addresses of memory-mapped input and output (MMIO) registers are
-  out of scope. This crate types memory that a CPU or a device reaches through a translation.
 
 ## Building and testing
 
