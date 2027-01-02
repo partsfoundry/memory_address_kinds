@@ -17,9 +17,14 @@ handles as plain numbers:
 - `VirtualCpuAddress`: a virtual address as the CPU sees it, which the CPU's page tables translate.
 - `VirtualDeviceAddress`: a virtual address as a device sees it, the address a device reads or
   writes in a direct memory access (DMA) transfer, which the IOMMU translates. Other sources call it
-  an I/O virtual address or a bus address.
+  an I/O virtual address. A peripheral component interconnect (PCI) base address register (BAR)
+  holds an address on the PCI bus, which is not a `VirtualDeviceAddress`. A host bridge may
+  translate it, so the value in a BAR is not by itself a `PhysicalMemoryAddress`. The physical
+  address at which the CPU reaches a memory BAR is one.
 - `PhysicalMemoryAddress`: the one physical address space where both translations end. It takes no
-  view in its name because the CPU and every device share it.
+  view in its name because the CPU and every device share it. A memory-mapped input and output
+  (MMIO) register address is a `PhysicalMemoryAddress`: the machine has one physical address space,
+  and page tables map memory and registers alike.
 
 As bare `u64` values the three mix silently, and the mistake passes every test wherever two of them
 happen to be equal, as they are under an identity mapping. As three types, the mix is a compile
@@ -33,8 +38,7 @@ Each type is `repr(transparent)` over `u64` and has the same methods:
 - `is_multiple_of(alignment)` and `checked_next_multiple_of(alignment)` answer as the `u64` methods
   of the same names do.
 - `checked_previous_multiple_of(alignment)` rounds down to a multiple of the alignment, and answers
-  `None` only for an alignment of zero. The name is provisional. An alignment need not be a power of
-  two.
+  `None` only for an alignment of zero. An alignment need not be a power of two.
 - `Clone`, `Copy`, `PartialEq`, `Eq`, `PartialOrd`, `Ord` and `Hash` come from the value, and
   `Debug` prints it in hexadecimal: `PhysicalMemoryAddress(0x80200000)`.
 - Under `cfg(kani)`, each type implements `kani::Arbitrary`, so a harness writes
@@ -150,8 +154,6 @@ small.
 - No canonical-address check. Which virtual addresses are canonical depends on the paging mode
   (39, 48 or 57 bits, four or five levels), so the check belongs to the paging code that knows the
   mode. `new` accepts every `u64`.
-- No register addresses. The addresses of memory-mapped input and output (MMIO) registers are
-  out of scope. This crate types memory that a CPU or a device reaches through a translation.
 
 ## Building and testing
 
@@ -215,8 +217,6 @@ lists many more checks, so `| grep 'Failed Checks'` after the command finds the 
   them.
 - The types cannot stop a deliberate wrong conversion, such as
   `PhysicalMemoryAddress::new(virtual_address.get())`. They stop the silent one.
-- The name `checked_previous_multiple_of` is provisional. The documentation also finds it under
-  `align_down`, the name other address crates use.
 
 ## How it differs from other address crates
 
