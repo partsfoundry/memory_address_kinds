@@ -195,8 +195,6 @@ impl VirtualCpuAddress {
 
     /// The highest address at or below this one that is a multiple of `alignment`, or [`None`]
     /// when `alignment` is zero.
-    ///
-    /// The name is provisional.
     #[doc(alias = "align_down")]
     pub const fn checked_previous_multiple_of(self, alignment: u64) -> Option<Self> {
         match arithmetic::checked_previous_multiple_of(self.0, alignment) {
@@ -278,8 +276,6 @@ impl VirtualDeviceAddress {
 
     /// The highest address at or below this one that is a multiple of `alignment`, or [`None`]
     /// when `alignment` is zero.
-    ///
-    /// The name is provisional.
     #[doc(alias = "align_down")]
     pub const fn checked_previous_multiple_of(self, alignment: u64) -> Option<Self> {
         match arithmetic::checked_previous_multiple_of(self.0, alignment) {
@@ -353,8 +349,6 @@ impl PhysicalMemoryAddress {
 
     /// The highest address at or below this one that is a multiple of `alignment`, or [`None`]
     /// when `alignment` is zero.
-    ///
-    /// The name is provisional.
     #[doc(alias = "align_down")]
     pub const fn checked_previous_multiple_of(self, alignment: u64) -> Option<Self> {
         match arithmetic::checked_previous_multiple_of(self.0, alignment) {

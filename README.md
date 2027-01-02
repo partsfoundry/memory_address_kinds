@@ -38,8 +38,7 @@ Each type is `repr(transparent)` over `u64` and has the same methods:
 - `is_multiple_of(alignment)` and `checked_next_multiple_of(alignment)` answer as the `u64` methods
   of the same names do.
 - `checked_previous_multiple_of(alignment)` rounds down to a multiple of the alignment, and answers
-  `None` only for an alignment of zero. The name is provisional. An alignment need not be a power of
-  two.
+  `None` only for an alignment of zero. An alignment need not be a power of two.
 - `Clone`, `Copy`, `PartialEq`, `Eq`, `PartialOrd`, `Ord` and `Hash` come from the value, and
   `Debug` prints it in hexadecimal: `PhysicalMemoryAddress(0x80200000)`.
 - Under `cfg(kani)`, each type implements `kani::Arbitrary`, so a harness writes
@@ -218,8 +217,6 @@ lists many more checks, so `| grep 'Failed Checks'` after the command finds the 
   them.
 - The types cannot stop a deliberate wrong conversion, such as
   `PhysicalMemoryAddress::new(virtual_address.get())`. They stop the silent one.
-- The name `checked_previous_multiple_of` is provisional. The documentation also finds it under
-  `align_down`, the name other address crates use.
 
 ## How it differs from other address crates
 
