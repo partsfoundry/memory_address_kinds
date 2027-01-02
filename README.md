@@ -171,15 +171,15 @@ features, so a plain `cargo test` runs every test.
 ### Running the proofs
 
 The proofs need Kani, which `rustup` does not install. Install it once, with network access. Run
-`cargo install --locked kani-verifier --version 0.68.0`, then `cargo kani setup`, which downloads a
-model checker. CI uses version 0.68.0, and another version may verify differently.
+`cargo install --locked kani-verifier --version 0.69.0`, then `cargo kani setup`, which downloads a
+model checker. CI uses version 0.69.0, and another version may verify differently.
 
 Then `cargo kani`, from the crate's directory, runs all six harnesses one after another. On a
-machine with 80 cores that took about four minutes, and no model checker process used more than
-about 320 megabytes. The division in the alignment proofs is the slow part: the slowest harness,
-`alignment_methods_are_exact_for_powers_of_two`, took about three minutes, and the other five
-together took about a minute and a half. `cargo kani -j 3` runs three harnesses at a time and is
-bounded by the slowest one. CI runs plain `cargo kani`, with no extra flags. To run one harness, give its full path and `--exact`:
+GitHub-hosted runner it takes about two minutes. No model checker process used more than about 320
+megabytes on a machine with 80 cores. The division in the alignment proofs is the slow part: the
+slowest harness, `alignment_methods_are_exact_for_powers_of_two`, takes about a minute and a half,
+and the other five together take about 45 seconds. `cargo kani -j 3` runs three harnesses at a time
+and is bounded by the slowest one. CI runs plain `cargo kani`, with no extra flags. To run one harness, give its full path and `--exact`:
 
 ```sh
 cargo kani --harness verification::checked_add_is_the_exact_sum --exact
@@ -209,6 +209,15 @@ The harness name is the part of the patch's file name after `verification.`. The
 the assertion that the patch breaks, on the line that starts `Failed Checks:`. The output around it
 lists many more checks, so `| grep 'Failed Checks'` after the command finds the one that matters.
 `git checkout -- src` reverts the patch.
+
+## Documentation
+
+```sh
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
+```
+
+This builds the documentation with every warning an error, and prints nothing but
+`Finished` and the path of the page it wrote. The crate has no fuzz target.
 
 ## BUGS
 
@@ -247,15 +256,6 @@ has no conversion that compiles without a call a reader can see.
 Each claim above describes the version it names. [`docs/compared-crates.toml`](docs/compared-crates.toml)
 records the date of each reading; a weekly check opens an issue when one of these crates releases a
 newer version.
-
-## Documentation
-
-```sh
-RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
-```
-
-This builds the documentation with every warning an error, and prints nothing but
-`Finished` and the path of the page it wrote. The crate has no fuzz target.
 
 ## Minimum Rust version
 

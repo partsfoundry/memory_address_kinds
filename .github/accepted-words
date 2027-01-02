@@ -3,3 +3,5 @@
 # nobody says its expansion). A line without a reason is refused. Plurals with `s` or `es` follow.
 #
 # lba  the specifications and every reader say LBA
+formatter  core::fmt::Formatter spells it so
+hasher  core::hash::Hasher spells it so

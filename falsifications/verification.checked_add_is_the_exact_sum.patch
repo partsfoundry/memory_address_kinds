@@ -9,6 +9,8 @@ checks a region's end against a limit sees a region that ends before it starts.
 Expected to fail: `assert!(result as u128 == sum)`, for any address and byte count
 whose sum passes `u64::MAX`.
 
+Region: 1 src/lib.rs arithmetic::checked_add sha256:e443d7006125223c7bcf00537bff6c0f58089d88d29b682dc1254da880747618
+
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs
