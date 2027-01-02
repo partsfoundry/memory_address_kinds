@@ -1,0 +1,22 @@
+Falsifies `memory_address_kinds::strict_add_is_the_exact_sum`.
+
+The defect: `strict_add` answers the sum plus one whenever the sum fits, wrapping
+past `u64::MAX`. Every call that should answer the exact sum is one above it, while
+the overflow still panics. A caller that adds an offset and checks the result lands
+one byte past it.
+
+Expected to fail: `assert_eq!(...strict_add(bytes).get(), sum as u64)` in
+`strict_add_is_the_exact_sum`, for any address and byte count whose sum fits.
+
+diff --git a/src/lib.rs b/src/lib.rs
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -157,7 +157,7 @@
+     /// `value + bytes`, panicking past `u64::MAX` in every build.
+     pub(crate) const fn strict_add(value: u64, bytes: u64) -> u64 {
+         match value.checked_add(bytes) {
+-            Some(value) => value,
++            Some(value) => value.wrapping_add(1),
+             None => panic!("attempt to add with overflow"),
+         }
+     }

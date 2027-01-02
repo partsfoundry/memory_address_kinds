@@ -1,0 +1,25 @@
+Falsifies `memory_address_kinds::compare_orders_as_the_value`.
+
+The defect: `compare` reverses the order of two unequal addresses: `value > other`
+answers `Less` and `value < other` answers `Greater`, while equal addresses still
+answer `Equal`. Every equality check still passes, and a sort of addresses runs
+backwards.
+
+Expected to fail: the `compare` answer assertions in `compare_orders_as_the_value`,
+for any pair of values that differ.
+
+diff --git a/src/lib.rs b/src/lib.rs
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -164,9 +164,9 @@
+ 
+     /// The ordering of `value` against `other`, as `Ord::cmp` answers it.
+     pub(crate) const fn compare(value: u64, other: u64) -> core::cmp::Ordering {
+-        if value < other {
++        if value > other {
+             core::cmp::Ordering::Less
+-        } else if value > other {
++        } else if value < other {
+             core::cmp::Ordering::Greater
+         } else {
+             core::cmp::Ordering::Equal

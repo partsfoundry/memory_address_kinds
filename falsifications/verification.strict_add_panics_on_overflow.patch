@@ -1,0 +1,26 @@
+Falsifies `memory_address_kinds::strict_add_panics_on_overflow`.
+
+The defect: `strict_add` saturates at `u64::MAX` instead of panicking, answering
+`value.saturating_add(bytes)`. A caller that adds a byte count past the end of the
+address space gets the highest address instead of a panic, which is a real address
+on many machines.
+
+Expected to fail: `panicking_call_never_returns()` is reached in
+`strict_add_panics_on_overflow`, because the overflowing call returns instead of
+panicking.
+
+diff --git a/src/lib.rs b/src/lib.rs
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -156,10 +156,7 @@
+ 
+     /// `value + bytes`, panicking past `u64::MAX` in every build.
+     pub(crate) const fn strict_add(value: u64, bytes: u64) -> u64 {
+-        match value.checked_add(bytes) {
+-            Some(value) => value,
+-            None => panic!("attempt to add with overflow"),
+-        }
++        value.saturating_add(bytes)
+     }
+ 
+     /// The ordering of `value` against `other`, as `Ord::cmp` answers it.

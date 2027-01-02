@@ -23,7 +23,7 @@ const VALUES: [u64; 9] = [
 /// of two, and the largest.
 const ALIGNMENTS: [u64; 7] = [0, 1, 2, 4096, 0x20_0000, 3000, u64::MAX];
 
-/// The six methods of one kind, as answers over bare `u64` values, so that one table of
+/// The methods of one kind, as answers over bare `u64` values, so that one table of
 /// expectations checks all three kinds.
 struct Kind {
     round_trip: fn(u64) -> u64,
@@ -32,6 +32,9 @@ struct Kind {
     is_multiple_of: fn(u64, u64) -> bool,
     checked_next_multiple_of: fn(u64, u64) -> Option<u64>,
     checked_previous_multiple_of: fn(u64, u64) -> Option<u64>,
+    strict_add: fn(u64, u64) -> u64,
+    checked_distance_from: fn(u64, u64) -> Option<u64>,
+    compare: fn(u64, u64) -> core::cmp::Ordering,
 }
 
 const CPU: Kind = Kind {
@@ -57,6 +60,11 @@ const CPU: Kind = Kind {
             .checked_previous_multiple_of(alignment)
             .map(VirtualCpuAddress::get)
     },
+    strict_add: |value, bytes| VirtualCpuAddress::new(value).strict_add(bytes).get(),
+    checked_distance_from: |value, other| {
+        VirtualCpuAddress::new(value).checked_distance_from(VirtualCpuAddress::new(other))
+    },
+    compare: |value, other| VirtualCpuAddress::new(value).compare(VirtualCpuAddress::new(other)),
 };
 
 const DEVICE: Kind = Kind {
@@ -82,6 +90,13 @@ const DEVICE: Kind = Kind {
             .checked_previous_multiple_of(alignment)
             .map(VirtualDeviceAddress::get)
     },
+    strict_add: |value, bytes| VirtualDeviceAddress::new(value).strict_add(bytes).get(),
+    checked_distance_from: |value, other| {
+        VirtualDeviceAddress::new(value).checked_distance_from(VirtualDeviceAddress::new(other))
+    },
+    compare: |value, other| {
+        VirtualDeviceAddress::new(value).compare(VirtualDeviceAddress::new(other))
+    },
 };
 
 const PHYSICAL: Kind = Kind {
@@ -106,6 +121,13 @@ const PHYSICAL: Kind = Kind {
         PhysicalMemoryAddress::new(value)
             .checked_previous_multiple_of(alignment)
             .map(PhysicalMemoryAddress::get)
+    },
+    strict_add: |value, bytes| PhysicalMemoryAddress::new(value).strict_add(bytes).get(),
+    checked_distance_from: |value, other| {
+        PhysicalMemoryAddress::new(value).checked_distance_from(PhysicalMemoryAddress::new(other))
+    },
+    compare: |value, other| {
+        PhysicalMemoryAddress::new(value).compare(PhysicalMemoryAddress::new(other))
     },
 };
 
@@ -165,6 +187,88 @@ fn checked_sub_is_the_exact_difference_or_none() {
         assert_eq!((kind.checked_sub)(0, 1), None);
         assert_eq!((kind.checked_sub)(u64::MAX, u64::MAX), Some(0));
         assert_eq!((kind.checked_sub)(u64::MAX - 1, u64::MAX), None);
+    }
+}
+
+#[test]
+fn strict_add_is_the_exact_sum_when_it_fits() {
+    for kind in &KINDS {
+        for value in VALUES {
+            for bytes in VALUES {
+                if let Some(expected) = exact_sum(value, bytes) {
+                    assert_eq!(
+                        (kind.strict_add)(value, bytes),
+                        expected,
+                        "{value:#x} + {bytes:#x}"
+                    );
+                }
+            }
+        }
+        assert_eq!((kind.strict_add)(u64::MAX - 1, 1), u64::MAX);
+        assert_eq!((kind.strict_add)(u64::MAX, 0), u64::MAX);
+        assert_eq!((kind.strict_add)(0, 0), 0);
+    }
+}
+
+#[test]
+#[should_panic(expected = "attempt to add with overflow")]
+fn strict_add_panics_for_virtual_cpu_address() {
+    VirtualCpuAddress::new(u64::MAX).strict_add(1);
+}
+
+#[test]
+#[should_panic(expected = "attempt to add with overflow")]
+fn strict_add_panics_for_virtual_device_address() {
+    VirtualDeviceAddress::new(u64::MAX - 1).strict_add(2);
+}
+
+#[test]
+#[should_panic(expected = "attempt to add with overflow")]
+fn strict_add_panics_for_physical_memory_address() {
+    PhysicalMemoryAddress::new(1).strict_add(u64::MAX);
+}
+
+#[test]
+fn checked_distance_from_is_the_exact_difference_or_none() {
+    for kind in &KINDS {
+        for value in VALUES {
+            for other in VALUES {
+                assert_eq!(
+                    (kind.checked_distance_from)(value, other),
+                    value.checked_sub(other),
+                    "{value:#x} from {other:#x}"
+                );
+            }
+        }
+        assert_eq!((kind.checked_distance_from)(0x2000, 0x1000), Some(0x1000));
+        assert_eq!((kind.checked_distance_from)(0x1000, 0x2000), None);
+        assert_eq!((kind.checked_distance_from)(0x1000, 0x1000), Some(0));
+        assert_eq!((kind.checked_distance_from)(u64::MAX, 0), Some(u64::MAX));
+        assert_eq!((kind.checked_distance_from)(0, u64::MAX), None);
+    }
+}
+
+#[test]
+fn compare_orders_as_the_value() {
+    use core::cmp::Ordering;
+    for kind in &KINDS {
+        for value in VALUES {
+            for other in VALUES {
+                let answer = (kind.compare)(value, other);
+                let expected = if value < other {
+                    Ordering::Less
+                } else if value > other {
+                    Ordering::Greater
+                } else {
+                    Ordering::Equal
+                };
+                assert_eq!(answer, expected, "{value:#x} {other:#x}");
+                assert_eq!(answer, value.cmp(&other), "{value:#x} {other:#x}");
+                assert_eq!(answer == Ordering::Less, value < other);
+                assert_eq!(answer == Ordering::Greater, value > other);
+                assert_eq!(answer == Ordering::Equal, value == other);
+            }
+        }
     }
 }
 
@@ -339,6 +443,25 @@ fn debug_prints_hexadecimal() {
 }
 
 #[test]
+fn lower_hex_prints_the_value() {
+    fn assert_lower_hex<T: core::fmt::LowerHex>(address: T, value: u64) {
+        assert_eq!(format!("{:x}", address), format!("{value:x}"));
+        assert_eq!(format!("{:#x}", address), format!("{value:#x}"));
+        assert_eq!(format!("{:016x}", address), format!("{value:016x}"));
+        assert_eq!(format!("{:>18x}", address), format!("{:>18x}", value));
+    }
+    for value in VALUES {
+        assert_lower_hex(VirtualCpuAddress::new(value), value);
+        assert_lower_hex(VirtualDeviceAddress::new(value), value);
+        assert_lower_hex(PhysicalMemoryAddress::new(value), value);
+    }
+    let address = PhysicalMemoryAddress::new(0x8020_0000);
+    assert_eq!(format!("{:x}", address), "80200000");
+    assert_eq!(format!("{:#x}", address), "0x80200000");
+    assert_eq!(format!("{:016x}", address), "0000000080200000");
+}
+
+#[test]
 fn equality_and_order_follow_the_value() {
     let low = PhysicalMemoryAddress::new(0x1000);
     let high = PhysicalMemoryAddress::new(0x2000);
@@ -386,7 +509,17 @@ fn the_methods_work_in_a_constant() {
     const ROUNDED: Option<VirtualCpuAddress> =
         VirtualCpuAddress::new(0x1234).checked_previous_multiple_of(0x1000);
     const ALIGNED: bool = VirtualDeviceAddress::new(0x2000).is_multiple_of(0x1000);
+    const STRICT: PhysicalMemoryAddress = PAGE.strict_add(4096);
+    const DISTANCE: Option<u64> =
+        PhysicalMemoryAddress::new(0x8020_1000).checked_distance_from(PAGE);
+    const ORDER: core::cmp::Ordering = PAGE.compare(PhysicalMemoryAddress::new(0x8020_1000));
+    const BEFORE: bool = ORDER.is_lt();
+    const SAME: bool = PAGE.compare(PAGE).is_eq();
     assert_eq!(NEXT, Some(PhysicalMemoryAddress::new(0x8020_1000)));
     assert_eq!(ROUNDED, Some(VirtualCpuAddress::new(0x1000)));
     const { assert!(ALIGNED) };
+    assert_eq!(STRICT, PhysicalMemoryAddress::new(0x8020_1000));
+    assert_eq!(DISTANCE, Some(4096));
+    const { assert!(BEFORE) };
+    const { assert!(SAME) };
 }

@@ -30,13 +30,20 @@ Each type is `repr(transparent)` over `u64` and has the same methods:
 - `new(u64)` wraps a value, unchecked, and `get()` hands it back. Both are `const fn`.
 - `checked_add(bytes)` and `checked_sub(bytes)` move the address by a byte count and answer `None`
   past either end of the 64-bit space, in every build.
+- `strict_add(bytes)` moves the address up by a byte count and panics on overflow in every build
+  and in a `const`, as `u64::strict_add` does. The name is provisional.
+- `checked_distance_from(other)` answers the byte distance from `other` up to the address, or `None`
+  when `other` is higher. Equal addresses answer `Some(0)`. The name is provisional.
+- `compare(other)` compares two addresses by value in a `const`, returning `core::cmp::Ordering`
+  as `Ord::cmp` does. The name is provisional.
 - `is_multiple_of(alignment)` and `checked_next_multiple_of(alignment)` answer as the `u64` methods
   of the same names do.
 - `checked_previous_multiple_of(alignment)` rounds down to a multiple of the alignment, and answers
   `None` only for an alignment of zero. The name is provisional. An alignment need not be a power of
   two.
 - `Clone`, `Copy`, `PartialEq`, `Eq`, `PartialOrd`, `Ord` and `Hash` come from the value, and
-  `Debug` prints it in hexadecimal: `PhysicalMemoryAddress(0x80200000)`.
+  `Debug` prints it in hexadecimal: `PhysicalMemoryAddress(0x80200000)`. `core::fmt::LowerHex`
+  prints the bare value as `u64` does, so `format!("{:#x}", address)` gives `0x80200000`.
 - Under `cfg(kani)`, each type implements `kani::Arbitrary`, so a harness writes
   `kani::any::<PhysicalMemoryAddress>()`. Kani supplies that crate, so this adds no dependency.
 
@@ -60,6 +67,21 @@ assert_eq!(PhysicalMemoryAddress::new(u64::MAX).checked_add(1), None);
 let pointer = VirtualCpuAddress::new(0x4000_1234);
 assert_eq!(pointer.checked_previous_multiple_of(4096), Some(VirtualCpuAddress::new(0x4000_1000)));
 assert_eq!(pointer.checked_next_multiple_of(4096), Some(VirtualCpuAddress::new(0x4000_2000)));
+
+// Moving up by a known amount, where overflow is a bug the panic reports.
+let end = frame.strict_add(4096);
+assert_eq!(end, PhysicalMemoryAddress::new(0x8020_1000));
+
+// The distance from a lower address, and `None` from a higher one.
+assert_eq!(end.checked_distance_from(frame), Some(4096));
+assert_eq!(frame.checked_distance_from(end), None);
+
+// Comparing in a `const` context.
+const ORDER: core::cmp::Ordering = frame.compare(end);
+assert!(ORDER.is_lt());
+
+// The bare value in hexadecimal, as `u64` prints it.
+assert_eq!(format!("{:#x}", frame), "0x80200000");
 ```
 
 A function that takes one kind refuses the others at compile time:
@@ -72,6 +94,15 @@ fn read_at(address: VirtualCpuAddress) -> u64 {
 }
 
 read_at(PhysicalMemoryAddress::new(0x8020_0000)); // error: expected `VirtualCpuAddress`
+```
+
+Overflow in a `const` stops the build, as `u64::strict_add` does:
+
+```rust,compile_fail
+use memory_address_kinds::PhysicalMemoryAddress;
+
+const PAST_THE_END: PhysicalMemoryAddress =
+    PhysicalMemoryAddress::new(u64::MAX).strict_add(1);
 ```
 
 The code that holds a mapping is the one place that turns one kind into another, and it says so:
@@ -94,7 +125,7 @@ assert_eq!(
 
 ## What is proven
 
-Six [Kani](https://github.com/model-checking/kani) harnesses, in `mod verification` at the end of
+Ten [Kani](https://github.com/model-checking/kani) harnesses, in `mod verification` at the end of
 `src/lib.rs`. Each runs the methods on all three kinds and checks every answer against exact integer
 arithmetic in `u128`, so no specification repeats the code it checks. Kani also checks every
 arithmetic operation for overflow and division by zero.
@@ -103,6 +134,15 @@ arithmetic operation for overflow and division by zero.
   exact sum when it fits in a `u64`, and `None` only when it does not.
 - `checked_sub_is_the_exact_difference`: for any address and any byte count, `checked_sub` answers
   the exact difference when it is not negative, and `None` only when it is.
+- `strict_add_is_the_exact_sum`: for any address and any byte count whose sum fits in a `u64`,
+  `strict_add` answers the exact sum.
+- `strict_add_panics_on_overflow`: for any address and any byte count whose sum passes `u64::MAX`,
+  `strict_add` panics.
+- `checked_distance_from_is_the_exact_difference`: for any two addresses,
+  `checked_distance_from` answers the exact difference when `other` is at or below the address, and
+  `None` only when `other` is higher.
+- `compare_orders_as_the_value`: for any two addresses, `compare` answers the ordering of the
+  values as `Ord::cmp` does.
 - `alignment_methods_never_panic`: no address and no alignment, zero included, makes
   `is_multiple_of`, `checked_next_multiple_of` or `checked_previous_multiple_of` panic.
 - `alignment_methods_are_exact_for_powers_of_two`: the three alignment methods answer exactly for
@@ -123,8 +163,8 @@ for more than 25 minutes without an answer. The three ranges above finish in min
 tests check the alignments in between against `u64::checked_next_multiple_of` and the remainder.
 
 Each harness has a patch in `falsifications/` that breaks the property it proves, and the proof
-fails on the patched code. `new`, `get`, the derived traits and `Debug` lie outside the proofs; the
-unit tests cover them.
+fails on the patched code. `new`, `get` and the derived traits lie outside the proofs, and so do
+`Debug` and `LowerHex`; the unit tests cover them.
 
 ## What it leaves out, on purpose
 
@@ -140,7 +180,8 @@ small.
   the direct map example above shows.
 - No arithmetic or bit operators. `+` and `-` on integers wrap in a release build and panic in a
   debug build, so the same expression means two things. The `checked_` methods answer `None`
-  instead, in every build. A mask with `&` hides the alignment it means, and
+  instead, in every build, and `strict_add` panics on overflow in every build and in a `const`, as
+  the standard library's `strict_add` does. A mask with `&` hides the alignment it means, and
   `checked_previous_multiple_of` says it.
 - No pointer conversions. Turning a `VirtualCpuAddress` into a pointer claims that the address
   is mapped, readable and valid for the type, which only the code that holds the mapping can claim.
@@ -169,12 +210,12 @@ features, so a plain `cargo test` runs every test.
 ### Running the proofs
 
 The proofs need Kani, which `rustup` does not install. Install it once, with network access. Run
-`cargo install --locked kani-verifier --version 0.68.0`, then `cargo kani setup`, which downloads a
-model checker. CI uses version 0.68.0, and another version may verify differently.
+`cargo install --locked kani-verifier --version 0.69.0`, then `cargo kani setup`, which downloads a
+model checker. CI uses version 0.69.0, and another version may verify differently.
 
-Then `cargo kani`, from the crate's directory, runs all six harnesses one after another. On a
-machine with 80 cores that took about four minutes, and no model checker process used more than
-about 320 megabytes. The division in the alignment proofs is the slow part: the slowest harness,
+Then `cargo kani`, from the crate's directory, runs all ten harnesses one after another. The times
+below come from a run of the six earlier harnesses. On a machine with 80 cores that took about four
+minutes, and no model checker process used more than about 320 megabytes. The division in the alignment proofs is the slow part: the slowest harness,
 `alignment_methods_are_exact_for_powers_of_two`, took about three minutes, and the other five
 together took about a minute and a half. `cargo kani -j 3` runs three harnesses at a time and is
 bounded by the slowest one. CI runs plain `cargo kani`, with no extra flags. To run one harness, give its full path and `--exact`:
@@ -192,7 +233,7 @@ A passing run prints several lines that look alarming. All of them are expected:
 - Checks described as unreachable code. They report code that cannot run, and they are no failure.
 - Future-compatibility warnings from the toolchain Kani ships.
 
-Trust the last line of the run, and not the length of the output: `Complete - 6 successfully verified harnesses, 0 failures, 6 total.`
+Trust the last line of the run, and not the length of the output: `Complete - 10 successfully verified harnesses, 0 failures, 10 total.`
 
 ### Running one falsification patch
 
@@ -215,6 +256,8 @@ lists many more checks, so `| grep 'Failed Checks'` after the command finds the 
   them.
 - The types cannot stop a deliberate wrong conversion, such as
   `PhysicalMemoryAddress::new(virtual_address.get())`. They stop the silent one.
+- The names `strict_add`, `checked_distance_from` and `compare` are provisional and await
+  ratification before release.
 - The name `checked_previous_multiple_of` is provisional. The documentation also finds it under
   `align_down`, the name other address crates use.
 

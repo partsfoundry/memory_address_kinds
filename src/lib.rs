@@ -36,6 +36,20 @@
 //! let pointer = VirtualCpuAddress::new(0x4000_1234);
 //! assert_eq!(pointer.checked_previous_multiple_of(4096), Some(VirtualCpuAddress::new(0x4000_1000)));
 //! assert_eq!(pointer.checked_next_multiple_of(4096), Some(VirtualCpuAddress::new(0x4000_2000)));
+//!
+//! // Moving up by a known amount, where overflow is a bug the panic reports.
+//! assert_eq!(frame.strict_add(4096), PhysicalMemoryAddress::new(0x8020_1000));
+//!
+//! // The distance from a lower address, and `None` from a higher one.
+//! assert_eq!(end.checked_distance_from(frame), Some(4096));
+//! assert_eq!(frame.checked_distance_from(end), None);
+//!
+//! // Comparing in a `const` context.
+//! const ORDER: core::cmp::Ordering = frame.compare(end);
+//! assert!(ORDER.is_lt());
+//!
+//! // The bare value in hexadecimal, as `u64` prints it.
+//! assert_eq!(format!("{:#x}", frame), "0x80200000");
 //! ```
 //!
 //! A physical address is not a virtual one, and the compiler says so:
@@ -48,6 +62,15 @@
 //! }
 //!
 //! read_at(PhysicalMemoryAddress::new(0x8020_0000));
+//! ```
+//!
+//! Overflow in a `const` stops the build, as `u64::strict_add` does:
+//!
+//! ```compile_fail
+//! use memory_address_kinds::PhysicalMemoryAddress;
+//!
+//! const PAST_THE_END: PhysicalMemoryAddress =
+//!     PhysicalMemoryAddress::new(u64::MAX).strict_add(1);
 //! ```
 //!
 
@@ -72,8 +95,10 @@
 //!   function in this crate that turned one kind into another would claim a mapping it cannot see.
 //! - **No arithmetic or bit operators.** `+` and `-` on integers wrap in a release build and panic
 //!   in a debug build, so the same expression means two things. The `checked_` methods answer
-//!   [`None`] instead, in every build. A mask with `&` hides the alignment it means;
-//!   [`checked_previous_multiple_of`](VirtualCpuAddress::checked_previous_multiple_of) says it.
+//!   [`None`] instead, in every build, and `strict_add` panics on overflow in every build and in a
+//!   `const`, as the standard library's `strict_add` does. A mask with `&` hides the alignment it
+//!   means; [`checked_previous_multiple_of`](VirtualCpuAddress::checked_previous_multiple_of) says
+//!   it.
 //! - **No pointer conversions.** Turning a [`VirtualCpuAddress`] into a pointer is a claim that the
 //!   address is mapped, readable and valid for the type, which only the code that holds the
 //!   mapping can make. It writes `address.get() as *const T`, where a reader can see it.
@@ -90,8 +115,8 @@
 
 /// The arithmetic each address kind exposes, written once on bare `u64` values.
 ///
-/// Every function answers [`None`] where the exact result does not fit in a `u64`, and none can
-/// panic or wrap.
+/// A `checked_` function answers [`None`] where the exact result does not fit in a `u64`, and
+/// never panics or wraps; `strict_add` panics there instead.
 mod arithmetic {
     /// `value + bytes`, or [`None`] past `u64::MAX`.
     pub(crate) const fn checked_add(value: u64, bytes: u64) -> Option<u64> {
@@ -126,6 +151,25 @@ mod arithmetic {
             None
         } else {
             Some(value - value % alignment)
+        }
+    }
+
+    /// `value + bytes`, panicking past `u64::MAX` in every build.
+    pub(crate) const fn strict_add(value: u64, bytes: u64) -> u64 {
+        match value.checked_add(bytes) {
+            Some(value) => value,
+            None => panic!("attempt to add with overflow"),
+        }
+    }
+
+    /// The ordering of `value` against `other`, as `Ord::cmp` answers it.
+    pub(crate) const fn compare(value: u64, other: u64) -> core::cmp::Ordering {
+        if value < other {
+            core::cmp::Ordering::Less
+        } else if value > other {
+            core::cmp::Ordering::Greater
+        } else {
+            core::cmp::Ordering::Equal
         }
     }
 }
@@ -204,11 +248,53 @@ impl VirtualCpuAddress {
             None => None,
         }
     }
+
+    /// The address `bytes` above this one, panicking if the sum is past `u64::MAX`.
+    ///
+    /// The panic happens in every build and in a `const`, as `u64::strict_add` does.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `self.get() + bytes` exceeds `u64::MAX`.
+    ///
+    /// Name: provisional. The issue proposed `strict_add`; the standard library's `strict_add`
+    /// gives the name the same meaning.
+    pub const fn strict_add(self, bytes: u64) -> Self {
+        Self(arithmetic::strict_add(self.0, bytes))
+    }
+
+    /// The number of bytes from `other` to this address, or [`None`] when `other` is higher.
+    ///
+    /// Equal addresses answer `Some(0)`.
+    ///
+    /// Name: provisional. The issue proposed `checked_distance_from`; it names a checked answer and
+    /// the address the distance is measured from.
+    pub const fn checked_distance_from(self, other: Self) -> Option<u64> {
+        arithmetic::checked_sub(self.0, other.0)
+    }
+
+    /// Compares this address with `other` by value, as `Ord::cmp` does, in a `const` context.
+    ///
+    /// `Ordering::Less` means this address is lower, `Ordering::Greater` that it is higher, and
+    /// `Ordering::Equal` that the two hold the same value.
+    ///
+    /// Name: provisional. Considered `cmp` (it shadows `Ord::cmp` when a caller passes a
+    /// reference), `const_cmp` and `is_before`; `compare` returns `core::cmp::Ordering` and so
+    /// answers every relation.
+    pub const fn compare(self, other: Self) -> core::cmp::Ordering {
+        arithmetic::compare(self.0, other.0)
+    }
 }
 
 impl core::fmt::Debug for VirtualCpuAddress {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         debug_hexadecimal("VirtualCpuAddress", self.0, formatter)
+    }
+}
+
+impl core::fmt::LowerHex for VirtualCpuAddress {
+    fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        core::fmt::LowerHex::fmt(&self.0, formatter)
     }
 }
 
@@ -283,11 +369,53 @@ impl VirtualDeviceAddress {
             None => None,
         }
     }
+
+    /// The address `bytes` above this one, panicking if the sum is past `u64::MAX`.
+    ///
+    /// The panic happens in every build and in a `const`, as `u64::strict_add` does.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `self.get() + bytes` exceeds `u64::MAX`.
+    ///
+    /// Name: provisional. The issue proposed `strict_add`; the standard library's `strict_add`
+    /// gives the name the same meaning.
+    pub const fn strict_add(self, bytes: u64) -> Self {
+        Self(arithmetic::strict_add(self.0, bytes))
+    }
+
+    /// The number of bytes from `other` to this address, or [`None`] when `other` is higher.
+    ///
+    /// Equal addresses answer `Some(0)`.
+    ///
+    /// Name: provisional. The issue proposed `checked_distance_from`; it names a checked answer and
+    /// the address the distance is measured from.
+    pub const fn checked_distance_from(self, other: Self) -> Option<u64> {
+        arithmetic::checked_sub(self.0, other.0)
+    }
+
+    /// Compares this address with `other` by value, as `Ord::cmp` does, in a `const` context.
+    ///
+    /// `Ordering::Less` means this address is lower, `Ordering::Greater` that it is higher, and
+    /// `Ordering::Equal` that the two hold the same value.
+    ///
+    /// Name: provisional. Considered `cmp` (it shadows `Ord::cmp` when a caller passes a
+    /// reference), `const_cmp` and `is_before`; `compare` returns `core::cmp::Ordering` and so
+    /// answers every relation.
+    pub const fn compare(self, other: Self) -> core::cmp::Ordering {
+        arithmetic::compare(self.0, other.0)
+    }
 }
 
 impl core::fmt::Debug for VirtualDeviceAddress {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         debug_hexadecimal("VirtualDeviceAddress", self.0, formatter)
+    }
+}
+
+impl core::fmt::LowerHex for VirtualDeviceAddress {
+    fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        core::fmt::LowerHex::fmt(&self.0, formatter)
     }
 }
 
@@ -358,11 +486,53 @@ impl PhysicalMemoryAddress {
             None => None,
         }
     }
+
+    /// The address `bytes` above this one, panicking if the sum is past `u64::MAX`.
+    ///
+    /// The panic happens in every build and in a `const`, as `u64::strict_add` does.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `self.get() + bytes` exceeds `u64::MAX`.
+    ///
+    /// Name: provisional. The issue proposed `strict_add`; the standard library's `strict_add`
+    /// gives the name the same meaning.
+    pub const fn strict_add(self, bytes: u64) -> Self {
+        Self(arithmetic::strict_add(self.0, bytes))
+    }
+
+    /// The number of bytes from `other` to this address, or [`None`] when `other` is higher.
+    ///
+    /// Equal addresses answer `Some(0)`.
+    ///
+    /// Name: provisional. The issue proposed `checked_distance_from`; it names a checked answer and
+    /// the address the distance is measured from.
+    pub const fn checked_distance_from(self, other: Self) -> Option<u64> {
+        arithmetic::checked_sub(self.0, other.0)
+    }
+
+    /// Compares this address with `other` by value, as `Ord::cmp` does, in a `const` context.
+    ///
+    /// `Ordering::Less` means this address is lower, `Ordering::Greater` that it is higher, and
+    /// `Ordering::Equal` that the two hold the same value.
+    ///
+    /// Name: provisional. Considered `cmp` (it shadows `Ord::cmp` when a caller passes a
+    /// reference), `const_cmp` and `is_before`; `compare` returns `core::cmp::Ordering` and so
+    /// answers every relation.
+    pub const fn compare(self, other: Self) -> core::cmp::Ordering {
+        arithmetic::compare(self.0, other.0)
+    }
 }
 
 impl core::fmt::Debug for PhysicalMemoryAddress {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         debug_hexadecimal("PhysicalMemoryAddress", self.0, formatter)
+    }
+}
+
+impl core::fmt::LowerHex for PhysicalMemoryAddress {
+    fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        core::fmt::LowerHex::fmt(&self.0, formatter)
     }
 }
 
@@ -393,13 +563,14 @@ mod arbitrary {
     }
 }
 
-/// The proofs, for `cargo kani`. The add and subtract harnesses take any `u64` address and any
-/// `u64` byte count. The alignment harnesses prove that no address and alignment can make a method
-/// panic, then check each answer exactly over three ranges: any address with any power-of-two
-/// alignment, every address below 256 with every alignment below 256, and every address within 63
-/// of `u64::MAX` with every alignment below 64. Answers are checked against exact integer
-/// arithmetic in `u128`, so no specification repeats the code it checks. Behind `#[cfg(kani)]`,
-/// so only `cargo kani` compiles it.
+/// The proofs, for `cargo kani`. The arithmetic and comparison harnesses take any two `u64`
+/// values; `strict_add` is proved to answer the exact sum when it fits and to panic when it does
+/// not. The alignment harnesses prove that no address and alignment can make a method panic, then
+/// check each answer exactly over three ranges: any address with any power-of-two alignment, every
+/// address below 256 with every alignment below 256, and every address within 63 of `u64::MAX`
+/// with every alignment below 64. Answers are checked against exact integer arithmetic in `u128`,
+/// so no specification repeats the code it checks. Behind `#[cfg(kani)]`, so only `cargo kani`
+/// compiles it.
 #[cfg(kani)]
 mod verification {
     use super::*;
@@ -599,6 +770,123 @@ mod verification {
         let alignment: u8 = kani::any();
         kani::assume(distance < 64 && alignment < 64);
         check_alignment_methods(u64::MAX - u64::from(distance), u64::from(alignment));
+    }
+
+    /// **Marks the point a `#[kani::should_panic]` harness must never reach.** Kani counts every
+    /// assertion as a panic, `kani::assert` included, so a should-panic harness that ended in one
+    /// would pass even when the code under test returned. An unwinding failure is not a panic, so
+    /// under `#[kani::unwind(1)]` reaching this loop fails the harness: the call above it returned
+    /// for an input that had to be refused.
+    #[allow(clippy::empty_loop)]
+    fn panicking_call_never_returns() -> ! {
+        loop {}
+    }
+
+    /// Falsification: replayable `falsifications/verification.strict_add_is_the_exact_sum.patch`
+    ///
+    /// `strict_add` answers the exact sum on every kind, for every address and byte count whose
+    /// sum fits in a `u64`.
+    #[kani::proof]
+    #[kani::unwind(4)]
+    fn strict_add_is_the_exact_sum() {
+        let value: u64 = kani::any();
+        let bytes: u64 = kani::any();
+        kani::assume(value as u128 + bytes as u128 <= u64::MAX as u128);
+        let sum = value as u128 + bytes as u128;
+        assert_eq!(
+            VirtualCpuAddress::new(value).strict_add(bytes).get(),
+            sum as u64
+        );
+        assert_eq!(
+            VirtualDeviceAddress::new(value).strict_add(bytes).get(),
+            sum as u64
+        );
+        assert_eq!(
+            PhysicalMemoryAddress::new(value).strict_add(bytes).get(),
+            sum as u64
+        );
+    }
+
+    /// Falsification: replayable `falsifications/verification.strict_add_panics_on_overflow.patch`
+    ///
+    /// `strict_add` panics on every kind, for every address and byte count whose sum passes
+    /// `u64::MAX`.
+    #[kani::proof]
+    #[kani::should_panic]
+    #[kani::unwind(1)]
+    fn strict_add_panics_on_overflow() {
+        let value: u64 = kani::any();
+        let bytes: u64 = kani::any();
+        kani::assume(value as u128 + bytes as u128 > u64::MAX as u128);
+        match kani::any::<u8>() {
+            0 => {
+                let _ = VirtualCpuAddress::new(value).strict_add(bytes);
+            }
+            1 => {
+                let _ = VirtualDeviceAddress::new(value).strict_add(bytes);
+            }
+            _ => {
+                let _ = PhysicalMemoryAddress::new(value).strict_add(bytes);
+            }
+        }
+        panicking_call_never_returns();
+    }
+
+    /// Falsification: replayable
+    /// `falsifications/verification.checked_distance_from_is_the_exact_difference.patch`
+    ///
+    /// `checked_distance_from` answers the exact difference on every kind, for every pair of
+    /// addresses, and `None` only when `other` is higher.
+    #[kani::proof]
+    #[kani::unwind(4)]
+    fn checked_distance_from_is_the_exact_difference() {
+        let value: u64 = kani::any();
+        let other: u64 = kani::any();
+        let answers = [
+            VirtualCpuAddress::new(value).checked_distance_from(VirtualCpuAddress::new(other)),
+            VirtualDeviceAddress::new(value)
+                .checked_distance_from(VirtualDeviceAddress::new(other)),
+            PhysicalMemoryAddress::new(value)
+                .checked_distance_from(PhysicalMemoryAddress::new(other)),
+        ];
+        for answer in answers {
+            match answer {
+                Some(result) => {
+                    assert!(other <= value);
+                    assert!(result as u128 + other as u128 == value as u128);
+                }
+                None => assert!(other > value),
+            }
+        }
+    }
+
+    /// Falsification: replayable `falsifications/verification.compare_orders_as_the_value.patch`
+    ///
+    /// `compare` orders as `Ord::cmp` does on every kind, for every pair of addresses.
+    #[kani::proof]
+    #[kani::unwind(4)]
+    fn compare_orders_as_the_value() {
+        let value: u64 = kani::any();
+        let other: u64 = kani::any();
+        let expected = if value < other {
+            core::cmp::Ordering::Less
+        } else if value > other {
+            core::cmp::Ordering::Greater
+        } else {
+            core::cmp::Ordering::Equal
+        };
+        assert_eq!(
+            VirtualCpuAddress::new(value).compare(VirtualCpuAddress::new(other)),
+            expected
+        );
+        assert_eq!(
+            VirtualDeviceAddress::new(value).compare(VirtualDeviceAddress::new(other)),
+            expected
+        );
+        assert_eq!(
+            PhysicalMemoryAddress::new(value).compare(PhysicalMemoryAddress::new(other)),
+            expected
+        );
     }
 }
 
