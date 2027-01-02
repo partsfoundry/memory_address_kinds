@@ -173,10 +173,10 @@ The proofs need Kani, which `rustup` does not install. Install it once, with net
 model checker. CI uses version 0.69.0, and another version may verify differently.
 
 Then `cargo kani`, from the crate's directory, runs all six harnesses one after another. On a
-machine with 80 cores that took about four minutes, and no model checker process used more than
-about 320 megabytes. The division in the alignment proofs is the slow part: the slowest harness,
-`alignment_methods_are_exact_for_powers_of_two`, took about three minutes, and the other five
-together took about a minute and a half. `cargo kani -j 3` runs three harnesses at a time and is
+machine with 80 cores that took about six and a half minutes, and no model checker process used more
+than about 320 megabytes. The division in the alignment proofs is the slow part: the slowest harness,
+`alignment_methods_are_exact_for_powers_of_two`, took about four and a half minutes, and the other
+five together took about two minutes. `cargo kani -j 3` runs three harnesses at a time and is
 bounded by the slowest one. CI runs plain `cargo kani`, with no extra flags. To run one harness, give its full path and `--exact`:
 
 ```sh
